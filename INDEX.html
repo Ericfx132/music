@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Search Engine</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#121212;
+    color:white;
+    margin:0;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.search-box{
+    max-width:700px;
+    margin:20px auto;
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    background:#1db954;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    background:#17a74a;
+}
+
+.results{
+    max-width:1000px;
+    margin:auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:#1e1e1e;
+    border-radius:12px;
+    overflow:hidden;
+    padding-bottom:10px;
+}
+
+.card img{
+    width:100%;
+    display:block;
+}
+
+.card h3{
+    margin:10px;
+    font-size:18px;
+}
+
+.card p{
+    margin:10px;
+    color:#ccc;
+}
+
+audio{
+    width:95%;
+    margin:10px;
+}
+
+.loading{
+    text-align:center;
+    margin:20px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎵 Music Search Engine</h1>
+
+<div class="search-box">
+    <input id="searchInput"
+           type="text"
+           placeholder="Search songs, artists, albums...">
+    <button onclick="searchMusic()">Search</button>
+</div>
+
+<div class="loading" id="loading"></div>
+<div class="results" id="results"></div>
+
+<script>
+async function searchMusic() {
+
+    const query = document.getElementById("searchInput").value.trim();
+
+    if(!query){
+        alert("Enter a search term");
+        return;
+    }
+
+    const loading = document.getElementById("loading");
+    const results = document.getElementById("results");
+
+    loading.textContent = "Searching...";
+    results.innerHTML = "";
+
+    try {
+
+        const response = await fetch(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=30`
+        );
+
+        const data = await response.json();
+
+        loading.textContent = "";
+
+        if(!data.results.length){
+            results.innerHTML = "<p>No songs found.</p>";
+            return;
+        }
+
+        results.innerHTML = data.results.map(song => `
+            <div class="card">
+                <img src="${song.artworkUrl100.replace('100x100','600x600')}" alt="">
+                <h3>${song.trackName}</h3>
+                <p><strong>Artist:</strong> ${song.artistName}</p>
+                <p><strong>Album:</strong> ${song.collectionName || 'N/A'}</p>
+
+                ${
+                    song.previewUrl
+                    ? `<audio controls>
+                         <source src="${song.previewUrl}" type="audio/mpeg">
+                       </audio>`
+                    : ''
+                }
+            </div>
+        `).join("");
+
+    } catch(error){
+        loading.textContent = "";
+        results.innerHTML =
+            `<p>Error loading music: ${error.message}</p>`;
+    }
+}
+
+document.getElementById("searchInput")
+.addEventListener("keypress", function(e){
+    if(e.key === "Enter"){
+        searchMusic();
+    }
+});
+</script>
+
+</body>
+</html>
